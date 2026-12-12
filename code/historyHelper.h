@@ -179,6 +179,27 @@ struct CorrHistoryHelper {
 
 		return corrScore;
     }
+
+    inline void prefetch(int color, Board &board) {
+    	int index, corrScore = 0;
+
+		index = board.zobristKeyPawn & sznd;
+		__builtin_prefetch(&corrHistTablePawn[color][index]);
+
+		index = board.zobristKeyMinor & sznd;
+		__builtin_prefetch(&corrHistTableMinor[color][index]);
+
+		index = board.zobristKeyWhite & sznd;
+		__builtin_prefetch(&corrHistTableWhite[color][index]);
+
+		index = board.zobristKeyBlack & sznd;
+		__builtin_prefetch(&corrHistTableBlack[color][index]);
+
+		__builtin_prefetch(&corrHistLastmove[color][board.ply1Ps][board.ply1Sq]);
+
+		__builtin_prefetch(&corrHist2ply[color][board.ply2Ps][board.ply2Sq][board.ply1Ps][board.ply1Sq]);
+
+    }
 };
 
 CorrHistoryHelper corrhistHelper;

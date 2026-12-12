@@ -243,6 +243,8 @@ struct Worker {
 
             board.makeMove(move, nnueEvaluator);
 
+            corrhistHelper.prefetch(board.boardColor, board);
+
 
             // transpositionTable.prefetch(board.getZobristKey());
 
@@ -745,6 +747,8 @@ struct Worker {
                 }
             }
 
+            __builtin_prefetch(&lmrLogTable[depth][movesSearched]);
+
             ull newKey = zobristAfterMove(board, move);
             transpositionTable.prefetch(newKey);
 
@@ -752,6 +756,8 @@ struct Worker {
             occuredPositionsHelper.occuredPositions[board.age + 1] = newKey;
 
             board.makeMove(move, nnueEvaluator);
+
+            corrhistHelper.prefetch(board.boardColor, board);
 
             // transpositionTable.prefetch(board.getZobristKey());
 

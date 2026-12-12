@@ -805,7 +805,7 @@ struct NNUEevaluator {
         // number of vectors needed to store the hl2Size values
         constexpr int L2_VECS = hl2Size * i32s / vecsize;
         // to fit the 16 outputs we need 1 vector on avx512, 2 on avx2
-        constexpr int L2_UNROLL = 4;
+        constexpr int L2_UNROLL = 2;
 
         vec accum[L2_VECS][L2_UNROLL];
         for (int v = 0; v < L2_VECS; v++)

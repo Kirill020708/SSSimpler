@@ -386,7 +386,7 @@ struct MoveGeneration {
             color = (color == WHITE) ? BLACK : WHITE;
         }
 
-        board = boardCopy;
+        memcpy(&board, &boardCopy, 104);
         return !(captureNumber & 1);
     }
 

@@ -107,11 +107,11 @@ struct MoveListGenerator {
                         board.makeMoveLight(promotionMoves[i]);
                         if (wasInCheck || isMoveBound) {
                             if (moveGenerator.isInCheck(board, color)) {
-                                board = boardCopy;
+                                memcpy(&board, &boardCopy, 104);
                                 continue;
                             }
                         }
-                        board = boardCopy;
+                        memcpy(&board, &boardCopy, 104);
                         if (promotionMoves[i] == hashMove)
                             promotionMoves[i].score += (1 << hashMoveShift);
                         moveList[depth][moveListSize[depth]++] = promotionMoves[i];
@@ -120,11 +120,11 @@ struct MoveListGenerator {
                     board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
                     if (wasInCheck || isMoveBound) {
                         if (moveGenerator.isInCheck(board, color)) {
-                            board = boardCopy;
+                            memcpy(&board, &boardCopy, 104);
                             continue;
                         }
                     }
-                    board = boardCopy;
+                    memcpy(&board, &boardCopy, 104);
                     Move move = Move(startSquare, targetSquare, NOPIECE);
                     move.score += (captureCoeff << captureShift);
 
@@ -176,22 +176,22 @@ struct MoveListGenerator {
                     promotionMoves[2] = Move(startSquare, targetSquare, ROOK);
                     promotionMoves[3] = Move(startSquare, targetSquare, QUEEN);
                     for (int i = 0; i < 4; i++) {
-                        board.makeMove(promotionMoves[i]);
+                        board.makeMoveLight(promotionMoves[i]);
                         if (moveGenerator.isInCheck(board, color)) {
-                            board = boardCopy;
+                            memcpy(&board, &boardCopy, 104);
                             continue;
                         }
                         moveList[depth][moveListSize[depth]++] = promotionMoves[i];
                     }
                 } else {
-                    board.makeMove(Move(startSquare, targetSquare, NOPIECE));
+                    board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
                     if (moveGenerator.isInCheck(board, color)) {
-                        board = boardCopy;
+                        memcpy(&board, &boardCopy, 104);
                         continue;
                     }
                     moveList[depth][moveListSize[depth]++] = Move(startSquare, targetSquare, NOPIECE);
                 }
-                board = boardCopy;
+                memcpy(&board, &boardCopy, 104);
             }
         }
     }

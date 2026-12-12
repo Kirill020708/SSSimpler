@@ -12,18 +12,22 @@
 int material[8] = {0, 0, 3, 3, 5, 10, 0};
 
 struct alignas(64) Board {
-    char boardColor;
-    int materialCount;
-    int evaluation;
-    bool doNNUEupdates = false;
 
     Bitboard whitePieces, blackPieces;
     Bitboard pawns, knights, bishops, rooks, queens, kings;
 
+    int ply1Sq = 0, ply1Ps = 0;
+    int ply2Sq = 0, ply2Ps = 0;
+    int ply3Sq = 0, ply3Ps = 0;
+    int ply4Sq = 0, ply4Ps = 0;
+
     bool castlingWhiteQueensideBroke, castlingWhiteKingsideBroke, castlingBlackQueensideBroke,
         castlingBlackKingsideBroke;
+    char boardColor;
 
     char enPassantColumn;
+    bool flippedW = true;
+    bool flippedB = true;
 
     ull zobristKey;
 
@@ -32,11 +36,9 @@ struct alignas(64) Board {
 
     ull zobristKeyWhite;
     ull zobristKeyBlack;
-
-    int ply1Sq = 0, ply1Ps = 0;
-    int ply2Sq = 0, ply2Ps = 0;
-    int ply3Sq = 0, ply3Ps = 0;
-    int ply4Sq = 0, ply4Ps = 0;
+    int materialCount;
+    int evaluation;
+    bool doNNUEupdates = false;
 
     int age = 0;
 
@@ -44,8 +46,6 @@ struct alignas(64) Board {
 
     int occuredPositionsIter = -1;
 
-    bool flippedW = true;
-    bool flippedB = true;
 
 
     Bitboard whitePinned;
@@ -67,6 +67,11 @@ struct alignas(64) Board {
         return WHITE * (whitePieces.getBit(square)) + BLACK * (blackPieces.getBit(square)) +
                EMPTY * (!((whitePieces | blackPieces).getBit(square)));
 
+        // int color = EMPTY;
+        // color = (whitePieces & (1ULL << square))?WHITE:color;
+        // color = (blackPieces & (1ULL << square))?BLACK:color;
+        // return color;
+
         if (square < 0 || square > 63)
             return ERROR;
         if (whitePieces.getBit(square))
@@ -77,25 +82,13 @@ struct alignas(64) Board {
     }
 
     inline int occupancyPiece(int square) {
-        // return ERROR * (square < 0 || square > 63) + PAWN * (pawns.getBit(square)) + KNIGHT * (knights.getBit(square)) +
-        //        BISHOP * (bishops.getBit(square)) + ROOK * (rooks.getBit(square)) + QUEEN * (queens.getBit(square)) +
-        //        KING * (kings.getBit(square)) + NOPIECE;
-
         if (square < 0 || square > 63)
             return ERROR;
         if (pawns.getBit(square))
             return PAWN;
-        if (knights.getBit(square))
-            return KNIGHT;
-        if (bishops.getBit(square))
-            return BISHOP;
-        if (rooks.getBit(square))
-            return ROOK;
-        if (queens.getBit(square))
-            return QUEEN;
-        if (kings.getBit(square))
-            return KING;
-        return NOPIECE;
+        return KNIGHT * (knights.getBit(square)) +
+               BISHOP * (bishops.getBit(square)) + ROOK * (rooks.getBit(square)) + QUEEN * (queens.getBit(square)) +
+               KING * (kings.getBit(square)) + NOPIECE;
     }
 
     inline bool isQuietMove(Move move) { // is move quiet (no capture/promotion)
