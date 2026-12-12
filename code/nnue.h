@@ -157,21 +157,12 @@ struct alignas(64) SmallBoard {
         //        BISHOP * (bishops.getBit(square)) + ROOK * (rooks.getBit(square)) + QUEEN * (queens.getBit(square)) +
         //        KING * (kings.getBit(square)) + NOPIECE;
 
-        if (square < 0 || square > 63)
-            return ERROR;
+        
         if (pawns.getBit(square))
             return PAWN;
-        if (knights.getBit(square))
-            return KNIGHT;
-        if (bishops.getBit(square))
-            return BISHOP;
-        if (rooks.getBit(square))
-            return ROOK;
-        if (queens.getBit(square))
-            return QUEEN;
-        if (kings.getBit(square))
-            return KING;
-        return NOPIECE;
+        return KNIGHT * (knights.getBit(square)) +
+               BISHOP * (bishops.getBit(square)) + ROOK * (rooks.getBit(square)) + QUEEN * (queens.getBit(square)) +
+               KING * (kings.getBit(square)) + NOPIECE;
     }
 
     bool getMirroring(int color) {
