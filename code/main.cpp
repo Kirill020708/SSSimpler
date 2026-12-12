@@ -1,18 +1,18 @@
-#include "searcher.h"
-#include "uciProtocol.h"
-#include "perft.h"
-#include "texel.h"
-#include "nnue.h"
-#include "datagen.h"
 #include "bench.h"
+#include "datagen.h"
+#include "nnue.h"
+#include "perft.h"
+#include "searcher.h"
+#include "texel.h"
+#include "uciProtocol.h"
 
 string squareToString(int square) {
     return string(1, char((square & 7) + 'a')) + string(1, char(7 - (square >> 3) + '1'));
 }
 
 int main(int argc, char *argv[]) {
-	initLmrTable();
-	numa::init();
+    initLmrTable();
+    numa::init();
     // texelTuner.checkData();
     // evaluator.writeToFile("/Users/Apple/Desktop/projects/chessEngv2/apps/evalbase.txt");
     // evaluator.initFromFile("/Users/Apple/Desktop/projects/chessEngv2/apps/evalbase.txt");
@@ -39,44 +39,45 @@ int main(int argc, char *argv[]) {
     }
 
     if (argc >= 2) {
-    	string args = string(argv[1]);
+        string args = string(argv[1]);
 
-	    if (args == "bench") {
-	        benchmarker.benchmark(8, 10000);
-	        exit(0);
-	    }
+        if (args == "bench") {
+            benchmarker.benchmark(12, 10000);
+            exit(0);
+        }
 
-	    if(args.substr(0, 7) == "genfens") {
+        if (args.substr(0, 7) == "genfens") {
 
             uciHelper.reallocateHashMemory(8);
-	    	auto tokens = splitStr(args, " ");
-	    	int N = stoi(tokens[1]);
-	    	int seed = stoi(tokens[3]);
+            auto tokens = splitStr(args, " ");
+            int N = stoi(tokens[1]);
+            int seed = stoi(tokens[3]);
             bool printInfo = 1;
             if (tokens.size() == 5 && tokens[4] == "noprintinfo")
                 printInfo = 0;
-	    	mt19937_64 rngS(seed);
+            mt19937_64 rngS(seed);
 
-	    	MoveListGenerator moveListGenerator;
-	    	HistoryHelper historyHelper;
+            MoveListGenerator moveListGenerator;
+            HistoryHelper historyHelper;
 
             searcher.doInfoOutput = false;
 
-	    	while (N--) {
-	    		auto boardCopy = mainBoard;
-	    		int nmbOfMoves = 8 + (rngS() % 2);
+            while (N--) {
+                auto boardCopy = mainBoard;
+                int nmbOfMoves = 8 + (rngS() % 2);
                 bool isOk = 1;
 
-	    		while (nmbOfMoves--) {
-	                moveListGenerator.generateMoves(mainBoard, historyHelper,mainBoard.boardColor, 0, DONT_SORT, ALL_MOVES);
-	                int movesCount = moveListGenerator.moveListSize[0];
+                while (nmbOfMoves--) {
+                    moveListGenerator.generateMoves(mainBoard, historyHelper, mainBoard.boardColor, 0, DONT_SORT,
+                                                    ALL_MOVES);
+                    int movesCount = moveListGenerator.moveListSize[0];
                     if (movesCount == 0) {
                         isOk = 0;
                         break;
                     }
-	                Move randomMove = moveListGenerator.moveList[0][rngS() % movesCount];
-	                mainBoard.makeMove(randomMove);
-	            }
+                    Move randomMove = moveListGenerator.moveList[0][rngS() % movesCount];
+                    mainBoard.makeMove(randomMove);
+                }
 
                 if (moveListGenerator.isStalled(mainBoard, mainBoard.boardColor))
                     isOk = 0;
@@ -91,16 +92,15 @@ int main(int argc, char *argv[]) {
 
                 if (isOk) {
                     if (printInfo)
-	                    cout << "info string genfens ";
+                        cout << "info string genfens ";
                     cout << mainBoard.generateFEN() << endl;
-                }
-                else
+                } else
                     N++;
                 mainBoard = boardCopy;
-	    	}
+            }
 
-	    	return 0;
-	    }
+            return 0;
+        }
 
         uciHelper.startupScript = args;
     }
