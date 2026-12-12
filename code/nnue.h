@@ -699,9 +699,14 @@ struct NNUEevaluator {
         uint32_t kMask[4] = {1, 2, 4, 8};
         vec32 vmask = loadu32(kMask);
 
-        for (int i = 0; i < hl1Size / 4; i += elems) {
-            vec32 v = loadu32(packedFt + i);
-            uint8_t byte = vaddvq_u32(vandq_u32(vtstq_u32(v, v), vmask));
+        for (int i = 0; i < hl1Size / 4; i += elems * 2) {
+            vec32 vl = loadu32(packedFt + i);
+            uint8_t lw = vaddvq_u32(vandq_u32(vtstq_u32(vl, vl), vmask));
+            vec32 vh = loadu32(packedFt + i + elems);
+            uint8_t hi = vaddvq_u32(vandq_u32(vtstq_u32(vh, vh), vmask));
+
+            uint8_t byte = (hi << 4) + lw;
+
             vec16 lut  = loadu16(NZ_TABLE[byte].data());
             vec16 base = set1_16((short)(i));
             storeu16((indices + count), add16(lut, base));
@@ -891,7 +896,7 @@ struct NNUEevaluator {
         // number of vectors needed to store the hl2Size values
         constexpr int L2_VECS = hl2Size * i32s / vecsize;
         // to fit the 16 outputs we need 1 vector on avx512, 2 on avx2, 4 on neon
-        constexpr int L2_UNROLL = 4;
+        constexpr int L2_UNROLL = 2;
 
         vec32 accum[L2_VECS][L2_UNROLL];
         for (int v = 0; v < L2_VECS; v++)
