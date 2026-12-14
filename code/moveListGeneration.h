@@ -49,8 +49,8 @@ struct MoveListGenerator {
             int startSquare = pieces.getFirstBitNumberAndExclude();
 
             bool isPieceBound = (color == WHITE) ? (board.whitePinned.getBit(startSquare)) : (board.blackPinned.getBit(startSquare));
-            int occup = board.occupancyPiece(startSquare);
-            isPieceBound |= (occup == KING);
+            // int occup = board.occupancyPiece(startSquare);
+            isPieceBound |= (board.kings & (1ull << startSquare)) != 0;
 
             Bitboard moves = moveGenerator.moves(board, startSquare);
             if (onlyCaptures) {
@@ -65,7 +65,7 @@ struct MoveListGenerator {
 
                 bool isMoveBound = isPieceBound;
 
-                if (occup == PAWN && boardHelper.columns[startSquare] != boardHelper.columns[targetSquare] && !isCapt) // En passant
+                if (!isCapt && boardHelper.columns[startSquare] != boardHelper.columns[targetSquare] && ((board.pawns & (1ull << startSquare)) != 0)) // En passant
                     isMoveBound = 1;
 
                 int captureCoeff = 0, isCapture = 0;
@@ -93,8 +93,8 @@ struct MoveListGenerator {
                     captureCoeff =
                         (1 << 15); // if move isn't capture, make it's value below winning SSE but before loosing
 
-                if (board.occupancyPiece(startSquare) == PAWN &&
-                    ((color == WHITE && targetSquare < 8) || (color == BLACK && targetSquare >= 56))) { // promotion
+                if (((color == WHITE && targetSquare < 8) || (color == BLACK && targetSquare >= 56)) &&
+                    ((board.pawns & (1ull << startSquare)) != 0)) { // promotion
                     Move promotionMoves[4];
                     promotionMoves[0] =
                         Move(startSquare, targetSquare, KNIGHT, (material[KNIGHT] + captureCoeff) << captureShift);
@@ -158,7 +158,7 @@ struct MoveListGenerator {
             opponentPieces = board.whitePieces;
         }
 
-        Bitboard pieces = friendPieces;
+        Bitboard pieces = friendPieces & board.pawns;
 
         while (pieces > 0) {
             int startSquare = pieces.getFirstBitNumberAndExclude();
@@ -168,8 +168,7 @@ struct MoveListGenerator {
             while (moves > 0) {
                 int targetSquare = moves.getFirstBitNumberAndExclude();
 
-                if (board.occupancyPiece(startSquare) == PAWN &&
-                    ((color == WHITE && targetSquare < 8) || (color == BLACK && targetSquare >= 56))) { // promotion
+                if (((color == WHITE && targetSquare < 8) || (color == BLACK && targetSquare >= 56))) { // promotion
                     Move promotionMoves[4];
                     promotionMoves[0] = Move(startSquare, targetSquare, KNIGHT);
                     promotionMoves[1] = Move(startSquare, targetSquare, BISHOP);
@@ -194,6 +193,27 @@ struct MoveListGenerator {
                 memcpy(&board, &boardCopy, 104);
             }
         }
+
+        pieces = friendPieces & (~board.pawns);
+
+        while (pieces > 0) {
+            int startSquare = pieces.getFirstBitNumberAndExclude();
+            Bitboard moves = moveGenerator.moves(board, startSquare);
+            moves &= (~friendPieces);
+
+            while (moves > 0) {
+                int targetSquare = moves.getFirstBitNumberAndExclude();
+
+                board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
+                if (moveGenerator.isInCheck(board, color)) {
+                    memcpy(&board, &boardCopy, 104);
+                    continue;
+                }
+                moveList[depth][moveListSize[depth]++] = Move(startSquare, targetSquare, NOPIECE);
+                
+                memcpy(&board, &boardCopy, 104);
+            }
+        }
     }
 
     bool isStalled(Board &board, int color) {
@@ -205,7 +225,7 @@ struct MoveListGenerator {
         else
             friendPieces = board.blackPieces;
 
-        Bitboard pieces = friendPieces;
+        Bitboard pieces = friendPieces & board.pawns;
 
         while (pieces > 0) {
             int startSquare = pieces.getFirstBitNumberAndExclude();
@@ -215,8 +235,7 @@ struct MoveListGenerator {
             while (moves > 0) {
                 int targetSquare = moves.getFirstBitNumberAndExclude();
 
-                if (board.occupancyPiece(startSquare) == PAWN &&
-                    ((color == WHITE && targetSquare < 8) || (color == BLACK && targetSquare >= 56))) { // promotion
+                if (((color == WHITE && targetSquare < 8) || (color == BLACK && targetSquare >= 56))) { // promotion
                     Move promotionMoves[4];
                     promotionMoves[0] =
                         Move(startSquare, targetSquare, KNIGHT, pieceSquareTable.materialEval[KNIGHT] << captureShift);
@@ -244,6 +263,27 @@ struct MoveListGenerator {
                     board = boardCopy;
                     return false;
                 }
+            }
+        }
+        
+        
+        pieces = friendPieces & (~board.pawns);
+
+        while (pieces > 0) {
+            int startSquare = pieces.getFirstBitNumberAndExclude();
+            Bitboard moves = moveGenerator.moves(board, startSquare);
+            moves &= (~friendPieces);
+
+            while (moves > 0) {
+                int targetSquare = moves.getFirstBitNumberAndExclude();
+
+                board.makeMove(Move(startSquare, targetSquare, NOPIECE));
+                if (moveGenerator.isInCheck(board, color)) {
+                    board = boardCopy;
+                    continue;
+                }
+                board = boardCopy;
+                return false;
             }
         }
         return true;

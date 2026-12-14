@@ -158,6 +158,19 @@ struct alignas(64) Board {
         queens &= (~(1ull << square));
         kings &= (~(1ull << square));
     }
+    
+    template <int PieceType>
+    inline void clearPositionLight(int square) {
+        whitePieces &= (~(1ull << square));
+        blackPieces &= (~(1ull << square));
+
+        if constexpr  (PieceType == PAWN)   pawns   &= ~(1ull << square);
+    else if constexpr (PieceType == KNIGHT) knights &= ~(1ull << square);
+    else if constexpr (PieceType == BISHOP) bishops &= ~(1ull << square);
+    else if constexpr (PieceType == ROOK)   rooks   &= ~(1ull << square);
+    else if constexpr (PieceType == QUEEN)  queens  &= ~(1ull << square);
+    else if constexpr (PieceType == KING)   kings   &= ~(1ull << square);
+    }
 
     inline void putPieceLight(int square, int color, int pieceType) {
 
@@ -165,18 +178,26 @@ struct alignas(64) Board {
             whitePieces |= (1ull << square);
         if (color == BLACK)
             blackPieces |= (1ull << square);
-        if (pieceType == PAWN)
-            pawns |= (1ull << square);
-        if (pieceType == KNIGHT)
-            knights |= (1ull << square);
-        if (pieceType == BISHOP)
-            bishops |= (1ull << square);
-        if (pieceType == ROOK)
-            rooks |= (1ull << square);
-        if (pieceType == QUEEN)
-            queens |= (1ull << square);
-        if (pieceType == KING)
-            kings |= (1ull << square);
+
+        Bitboard* base = &pawns;
+        base[pieceType - 1] |= 1ull << square;
+
+    }
+
+    template <int PieceType>
+    inline void putPieceLight(int square, int color) {
+
+        if (color == WHITE)
+            whitePieces |= (1ull << square);
+        if (color == BLACK)
+            blackPieces |= (1ull << square);
+
+        if constexpr  (PieceType == PAWN)   pawns   |= 1ull << square;
+    else if constexpr (PieceType == KNIGHT) knights |= 1ull << square;
+    else if constexpr (PieceType == BISHOP) bishops |= 1ull << square;
+    else if constexpr (PieceType == ROOK)   rooks   |= 1ull << square;
+    else if constexpr (PieceType == QUEEN)  queens  |= 1ull << square;
+    else if constexpr (PieceType == KING)   kings   |= 1ull << square;
 
     }
 
@@ -188,31 +209,43 @@ struct alignas(64) Board {
         putPieceLight(targetSquare, color, movingPiece);
     }
 
+    template <int PieceType>
+    inline void movePieceLight(int startSquare, int targetSquare) {
+        int color = occupancy(startSquare);
+
+        clearPositionLight<PieceType>(startSquare);
+        clearPositionLight(targetSquare);
+        putPieceLight<PieceType>(targetSquare, color);
+    }
+
     inline void makeMoveLight(Move move) {
 
         boardColor = (boardColor == WHITE) ? BLACK : WHITE;
         int startSquare = move.getStartSquare();
         int targetSquare = move.getTargetSquare();
         int color = occupancy(startSquare);
-        int movingPiece = occupancyPiece(startSquare);
 
         enPassantColumn = NO_EN_PASSANT;
-        if (movingPiece == PAWN) {
-            if ((abs(targetSquare - startSquare) & 1) && occupancy(targetSquare) == EMPTY) { // enPassant capture
+        if (pawns & (1ull << startSquare)) {
+            int movingPiece = PAWN;
+            if (((targetSquare - startSquare) & 1) && occupancy(targetSquare) == EMPTY) { // enPassant capture
                 if (color == WHITE)
-                    clearPositionLight(targetSquare + 8);
+                    clearPositionLight<PAWN>(targetSquare + 8);
                 if (color == BLACK)
-                    clearPositionLight(targetSquare - 8);
+                    clearPositionLight<PAWN>(targetSquare - 8);
             }
-            clearPositionLight(startSquare);
+            clearPositionLight<PAWN>(startSquare);
             clearPositionLight(targetSquare);
             if (move.getPromotionFlag() != NOPIECE)
-                movingPiece = move.getPromotionFlag();
-            putPieceLight(targetSquare, color, movingPiece);
+                putPieceLight(targetSquare, color, move.getPromotionFlag());
+            else
+                putPieceLight<PAWN>(targetSquare, color);
             if (abs(targetSquare - startSquare) == 16) // updEnPassant
                 enPassantColumn = boardHelper.getColumnNumber(startSquare);
-        } else if (movingPiece == KING) {
-            movePieceLight(startSquare, targetSquare);
+
+            // enPassantColumn = (((targetSquare - startSquare) & 15)) ? NO_EN_PASSANT : boardHelper.getColumnNumber(startSquare);
+        } else if (kings & (1ull << startSquare)) {
+            movePieceLight<KING>(startSquare, targetSquare);
             if (((startSquare & 7) <= 3) != ((targetSquare & 7) <= 3)) {
                 if (color == WHITE)
                     flippedW ^= 1;
@@ -220,13 +253,13 @@ struct alignas(64) Board {
                     flippedB ^= 1;
             }
             if (startSquare == 60 && targetSquare == 58) // white left castling
-                movePieceLight(56, 59);
+                movePieceLight<ROOK>(56, 59);
             if (startSquare == 60 && targetSquare == 62) // white right castling
-                movePieceLight(63, 61);
+                movePieceLight<ROOK>(63, 61);
             if (startSquare == 4 && targetSquare == 2) // black left castling
-                movePieceLight(0, 3);
+                movePieceLight<ROOK>(0, 3);
             if (startSquare == 4 && targetSquare == 6) // black right castling
-                movePieceLight(7, 5);
+                movePieceLight<ROOK>(7, 5);
             if (color == WHITE)
                 castlingWhiteQueensideBroke = castlingWhiteKingsideBroke = 1;
             if (color == BLACK)
@@ -347,6 +380,113 @@ struct alignas(64) Board {
         putPiece(targetSquare, color, movingPiece, nnueEvaluator);
     }
 
+
+
+    template <int piece>
+    inline void clearPosition(int square) {
+        int pieceColor = occupancy(square);
+
+        #if defined DO_HCE
+        if (pieceColor != EMPTY)
+            materialCount -= material[piece];
+        #endif
+
+        ull pieceKey = zobristKeys.pieceKeys[square][(pieceColor << 3) + piece];
+
+        zobristKey ^= pieceKey;
+
+
+        if constexpr (piece == KNIGHT || piece == BISHOP){
+            zobristKeyMinor ^= pieceKey;
+        }
+        
+        if constexpr (piece == PAWN) {
+            zobristKeyPawn ^= pieceKey;
+        } else {
+            if (pieceColor == WHITE){
+                zobristKeyWhite ^= pieceKey;
+            }
+
+            if (pieceColor == BLACK){
+                zobristKeyBlack ^= pieceKey;
+            }
+        }
+
+        // evaluation -= pieceSquareTable.getPieceEval(piece, square, pieceColor, endgameWeight());
+        clearPositionLight<piece>(square);
+    }
+
+    template <int piece>
+    inline void clearPosition(int square, NNUEevaluator &nnueEvaluator) {
+        int pieceColor = occupancy(square);
+
+        #if !defined DO_HCE
+        if (pieceColor != EMPTY)
+            nnueEvaluator.set0(getNNUEidx(square, piece, pieceColor));
+        #endif
+
+        clearPosition<piece>(square);
+    }
+
+    template <int pieceType>
+    inline void putPiece(int square, int color) {
+
+        // evaluation += pieceSquareTable.getPieceEval(pieceType, square, color, endgameWeight());
+
+        #if defined DO_HCE
+        materialCount += material[pieceType];
+        #endif
+
+        putPieceLight<pieceType>(square, color);
+
+        ull pieceKey = zobristKeys.pieceKeys[square][(color << 3) + pieceType];
+
+        zobristKey ^= pieceKey;
+
+        if constexpr (pieceType == KNIGHT || pieceType == BISHOP)
+            zobristKeyMinor ^= pieceKey;
+
+
+        if constexpr (pieceType == PAWN)
+            zobristKeyPawn ^= pieceKey;
+        else {
+            if (color == WHITE)
+                zobristKeyWhite ^= pieceKey;
+
+            if (color == BLACK)
+                zobristKeyBlack ^= pieceKey;
+        }
+    }
+
+    template <int pieceType>
+    inline void putPiece(int square, int color, NNUEevaluator &nnueEvaluator) {
+
+        #if !defined DO_HCE
+        nnueEvaluator.set1(getNNUEidx(square, pieceType, color));
+        #endif
+
+        putPiece<pieceType>(square, color);
+    }
+
+    template <int movingPiece>
+    inline void movePiece(int startSquare, int targetSquare) {
+        int color = occupancy(startSquare);
+        clearPosition<movingPiece>(startSquare);
+        clearPosition<movingPiece>(targetSquare);
+        putPiece<movingPiece>(targetSquare, color);
+    }
+
+    template <int movingPiece>
+    inline void movePiece(int startSquare, int targetSquare, NNUEevaluator &nnueEvaluator) {
+        int color = occupancy(startSquare);
+        clearPosition<movingPiece>(startSquare, nnueEvaluator);
+        clearPosition(targetSquare, nnueEvaluator);
+        putPiece<movingPiece>(targetSquare, color, nnueEvaluator);
+    }
+
+
+    
+
     inline int makeNullMove() {
         boardColor = (boardColor == WHITE) ? BLACK : WHITE;
         int enPassantColumnPrev = enPassantColumn;
@@ -379,21 +519,22 @@ struct alignas(64) Board {
 
         enPassantColumn = NO_EN_PASSANT;
         if (movingPiece == PAWN) {
-            if ((abs(targetSquare - startSquare) & 1) && occupancy(targetSquare) == EMPTY) { // enPassant capture
+            if (((targetSquare - startSquare) & 1) && occupancy(targetSquare) == EMPTY) { // enPassant capture
                 if (color == WHITE)
-                    clearPosition(targetSquare + 8);
+                    clearPosition<PAWN>(targetSquare + 8);
                 if (color == BLACK)
-                    clearPosition(targetSquare - 8);
+                    clearPosition<PAWN>(targetSquare - 8);
             }
-            clearPosition(startSquare);
+            clearPosition<PAWN>(startSquare);
             clearPosition(targetSquare);
             if (move.getPromotionFlag() != NOPIECE)
-                movingPiece = move.getPromotionFlag();
-            putPiece(targetSquare, color, movingPiece);
+                putPiece(targetSquare, color, move.getPromotionFlag());
+            else
+                putPiece<PAWN>(targetSquare, color);
             if (abs(targetSquare - startSquare) == 16) // updEnPassant
                 enPassantColumn = boardHelper.getColumnNumber(startSquare);
         } else if (movingPiece == KING) {
-            movePiece(startSquare, targetSquare);
+            movePiece<KING>(startSquare, targetSquare);
             if (((startSquare & 7) <= 3) != ((targetSquare & 7) <= 3)) {
                 if (color == WHITE)
                     flippedW ^= 1;
@@ -401,13 +542,13 @@ struct alignas(64) Board {
                     flippedB ^= 1;
             }
             if (startSquare == 60 && targetSquare == 58) // white left castling
-                movePiece(56, 59);
+                movePiece<ROOK>(56, 59);
             if (startSquare == 60 && targetSquare == 62) // white right castling
-                movePiece(63, 61);
+                movePiece<ROOK>(63, 61);
             if (startSquare == 4 && targetSquare == 2) // black left castling
-                movePiece(0, 3);
+                movePiece<ROOK>(0, 3);
             if (startSquare == 4 && targetSquare == 6) // black right castling
-                movePiece(7, 5);
+                movePiece<ROOK>(7, 5);
             if (color == WHITE)
                 castlingWhiteQueensideBroke = castlingWhiteKingsideBroke = 1;
             if (color == BLACK)
@@ -489,21 +630,22 @@ struct alignas(64) Board {
         
         enPassantColumn = NO_EN_PASSANT;
         if (movingPiece == PAWN) {
-            clearPosition(startSquare, nnueEvaluator);
-            if ((abs(targetSquare - startSquare) & 1) && occupancy(targetSquare) == EMPTY) { // enPassant capture
+            clearPosition<PAWN>(startSquare, nnueEvaluator);
+            if (((targetSquare - startSquare) & 1) && occupancy(targetSquare) == EMPTY) { // enPassant capture
                 if (color == WHITE)
-                    clearPosition(targetSquare + 8, nnueEvaluator);
+                    clearPosition<PAWN>(targetSquare + 8, nnueEvaluator);
                 if (color == BLACK)
-                    clearPosition(targetSquare - 8, nnueEvaluator);
+                    clearPosition<PAWN>(targetSquare - 8, nnueEvaluator);
             }
             clearPosition(targetSquare, nnueEvaluator);
             if (move.getPromotionFlag() != NOPIECE)
-                movingPiece = move.getPromotionFlag();
-            putPiece(targetSquare, color, movingPiece, nnueEvaluator);
+                putPiece(targetSquare, color, move.getPromotionFlag(), nnueEvaluator);
+            else
+                putPiece<PAWN>(targetSquare, color, nnueEvaluator);
             if (abs(targetSquare - startSquare) == 16) // updEnPassant
                 enPassantColumn = boardHelper.getColumnNumber(startSquare);
         } else if (movingPiece == KING) {
-            movePiece(startSquare, targetSquare, nnueEvaluator);
+            movePiece<KING>(startSquare, targetSquare, nnueEvaluator);
             if (((startSquare & 7) <= 3) != ((targetSquare & 7) <= 3)) {
                 nnueRecalc = true;
                 if (color == WHITE)
@@ -515,13 +657,13 @@ struct alignas(64) Board {
                 nnueRecalc = true;
             
             if (startSquare == 60 && targetSquare == 58) // white left castling
-                movePiece(56, 59, nnueEvaluator);
+                movePiece<ROOK>(56, 59, nnueEvaluator);
             if (startSquare == 60 && targetSquare == 62) // white right castling
-                movePiece(63, 61, nnueEvaluator);
+                movePiece<ROOK>(63, 61, nnueEvaluator);
             if (startSquare == 4 && targetSquare == 2) // black left castling
-                movePiece(0, 3, nnueEvaluator);
+                movePiece<ROOK>(0, 3, nnueEvaluator);
             if (startSquare == 4 && targetSquare == 6) // black right castling
-                movePiece(7, 5, nnueEvaluator);
+                movePiece<ROOK>(7, 5, nnueEvaluator);
             if (color == WHITE)
                 castlingWhiteQueensideBroke = castlingWhiteKingsideBroke = 1;
             if (color == BLACK)
