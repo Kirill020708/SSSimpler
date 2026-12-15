@@ -13,7 +13,6 @@ struct Perftester {
     int perft(Board &board, int color, int depth) {
         if (depth == 0)
             return 1;
-        Board boardCopy = board;
 
         Bitboard friendPieces, opponentPieces;
 
@@ -27,6 +26,7 @@ struct Perftester {
 
         moveGenerator.computePinnedPiecesW(board);
         moveGenerator.computePinnedPiecesB(board);
+        Board boardCopy = board;
 
         int sum = 0;
 
@@ -38,7 +38,7 @@ struct Perftester {
             Bitboard moves = moveGenerator.moves(board, startSquare);
             moves &= (~friendPieces);
             
-            bool isPieceBound = (color == WHITE) ? (board.whitePinned.getBit(startSquare)) : (board.blackPinned.getBit(startSquare));
+            bool isPieceBound = (color == WHITE) ? (boardCopy.whitePinned.getBit(startSquare)) : (boardCopy.blackPinned.getBit(startSquare));
             isPieceBound |= (board.kings & (1ull << startSquare)) != 0;
 
             while (moves > 0) {
@@ -73,17 +73,24 @@ struct Perftester {
                         memcpy(&board, &boardCopy, 104);
                     }
                 } else {
+                    if (depth == 1) {
+                        if (wasInCheck || isMoveBound) {
+                            board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
+                            if (moveGenerator.isInCheck(board, color)) {
+                                memcpy(&board, &boardCopy, 104);
+                                continue;
+                            }
+                            memcpy(&board, &boardCopy, 104);
+                        }
+                        sum++;
+                        continue;
+                    }
                     board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
                     if (wasInCheck || isMoveBound) {
                         if (moveGenerator.isInCheck(board, color)) {
                             memcpy(&board, &boardCopy, 104);
                             continue;
                         }
-                    }
-                    if (depth == 1) {
-                        sum++;
-                        memcpy(&board, &boardCopy, 104);
-                        continue;
                     }
                     sum += perft(board, board.boardColor, depth - 1);
                     memcpy(&board, &boardCopy, 104);
@@ -98,7 +105,7 @@ struct Perftester {
             Bitboard moves = moveGenerator.moves(board, startSquare);
             moves &= (~friendPieces);
             
-            bool isPieceBound = (color == WHITE) ? (board.whitePinned.getBit(startSquare)) : (board.blackPinned.getBit(startSquare));
+            bool isPieceBound = (color == WHITE) ? (boardCopy.whitePinned.getBit(startSquare)) : (boardCopy.blackPinned.getBit(startSquare));
             isPieceBound |= (board.kings & (1ull << startSquare)) != 0;
 
             while (moves > 0) {
@@ -110,17 +117,24 @@ struct Perftester {
                 if (!isCapt && boardHelper.columns[startSquare] != boardHelper.columns[targetSquare] && ((board.pawns & (1ull << startSquare)) != 0)) // En passant
                     isMoveBound = 1;
 
+                if (depth == 1) {
+                    if (wasInCheck || isMoveBound) {
+                        board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
+                        if (moveGenerator.isInCheck(board, color)) {
+                            memcpy(&board, &boardCopy, 104);
+                            continue;
+                        }
+                        memcpy(&board, &boardCopy, 104);
+                    }
+                    sum++;
+                    continue;
+                }
                 board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
                 if (wasInCheck || isMoveBound) {
                     if (moveGenerator.isInCheck(board, color)) {
                         memcpy(&board, &boardCopy, 104);
                         continue;
                     }
-                }
-                if (depth == 1) {
-                    sum++;
-                    memcpy(&board, &boardCopy, 104);
-                    continue;
                 }
                 sum += perft(board, board.boardColor, depth - 1);
                 memcpy(&board, &boardCopy, 104);
