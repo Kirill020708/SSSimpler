@@ -84,9 +84,8 @@ struct alignas(64) Board {
     inline int occupancyPiece(int square) {
         if (square < 0 || square > 63)
             return ERROR;
-        if (pawns.getBit(square))
-            return PAWN;
-        return KNIGHT * (knights.getBit(square)) +
+        return PAWN * pawns.getBit(square) +
+               KNIGHT * (knights.getBit(square)) +
                BISHOP * (bishops.getBit(square)) + ROOK * (rooks.getBit(square)) + QUEEN * (queens.getBit(square)) +
                KING * (kings.getBit(square)) + NOPIECE;
     }
@@ -472,7 +471,7 @@ struct alignas(64) Board {
     inline void movePiece(int startSquare, int targetSquare) {
         int color = occupancy(startSquare);
         clearPosition<movingPiece>(startSquare);
-        clearPosition<movingPiece>(targetSquare);
+        clearPosition(targetSquare);
         putPiece<movingPiece>(targetSquare, color);
     }
 
