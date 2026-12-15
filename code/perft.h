@@ -47,8 +47,12 @@ struct Perftester {
 
                 bool isCapt = opponentPieces.getBit(targetSquare);
 
-                if (!isCapt && boardHelper.columns[startSquare] != boardHelper.columns[targetSquare] && ((board.pawns & (1ull << startSquare)) != 0)) // En passant
+                if (!isCapt && (((startSquare ^ targetSquare)) & 7) && ((board.pawns >> startSquare))) // En passant
                     isMoveBound = 1;
+
+                // isMoveBound |= (!isCapt & ((startSquare^targetSquare)|
+                //                           ((startSquare^targetSquare)>>1)|
+                //                           ((startSquare^targetSquare)>>2)) & ull(board.pawns >> targetSquare));
 
                 if (((color == WHITE && targetSquare < 8) || (color == BLACK && targetSquare >= 56))) { // promotion
                     Move promotionMoves[4];
@@ -111,11 +115,6 @@ struct Perftester {
             while (moves > 0) {
                 int targetSquare = moves.getFirstBitNumberAndExclude();
                 bool isMoveBound = isPieceBound;
-
-                bool isCapt = opponentPieces.getBit(targetSquare);
-
-                if (!isCapt && boardHelper.columns[startSquare] != boardHelper.columns[targetSquare] && ((board.pawns & (1ull << startSquare)) != 0)) // En passant
-                    isMoveBound = 1;
 
                 if (depth == 1) {
                     if (wasInCheck || isMoveBound) {
