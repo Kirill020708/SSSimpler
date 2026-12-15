@@ -104,27 +104,27 @@ struct MoveListGenerator {
                     promotionMoves[3] = Move(startSquare, targetSquare, QUEEN, (material[QUEEN] + captureCoeff) << captureShift);
                     
                     for (int i = 0; i < 4; i++) {
-                        board.makeMoveLight(promotionMoves[i]);
                         if (wasInCheck || isMoveBound) {
+                            board.makeMoveLight(promotionMoves[i]);
                             if (moveGenerator.isInCheck(board, color)) {
                                 memcpy(&board, &boardCopy, 104);
                                 continue;
                             }
+                            memcpy(&board, &boardCopy, 104);
                         }
-                        memcpy(&board, &boardCopy, 104);
                         if (promotionMoves[i] == hashMove)
                             promotionMoves[i].score += (1 << hashMoveShift);
                         moveList[depth][moveListSize[depth]++] = promotionMoves[i];
                     }
                 } else {
-                    board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
                     if (wasInCheck || isMoveBound) {
+                        board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
                         if (moveGenerator.isInCheck(board, color)) {
                             memcpy(&board, &boardCopy, 104);
                             continue;
                         }
+                        memcpy(&board, &boardCopy, 104);
                     }
-                    memcpy(&board, &boardCopy, 104);
                     Move move = Move(startSquare, targetSquare, NOPIECE);
                     move.score += (captureCoeff << captureShift);
 
@@ -140,8 +140,19 @@ struct MoveListGenerator {
                 }
             }
         }
-        if (doSort)
-            stable_sort(moveList[depth], moveList[depth] + moveListSize[depth]);
+        if (doSort){
+            int n = moveListSize[depth];
+
+            for (int i = 1; i < n; i++) {
+                Move key = moveList[depth][i];
+                int j = i - 1;
+                while (j >= 0 && key < moveList[depth][j]) {
+                    moveList[depth][j + 1] = moveList[depth][j];
+                    j--;
+                }
+                moveList[depth][j + 1] = key;
+            }
+        }
     }
 
     inline void generateMovesForPerft(Board &board, int color, int depth) { // optimized gen without scores
@@ -263,25 +274,25 @@ struct MoveListGenerator {
                     promotionMoves[3] =
                         Move(startSquare, targetSquare, QUEEN, pieceSquareTable.materialEval[QUEEN] << captureShift);
                     for (int i = 0; i < 4; i++) {
-                        board.makeMoveLight(promotionMoves[i]);
                         if (wasInCheck || isMoveBound) {
+                            board.makeMoveLight(promotionMoves[i]);
                             if (moveGenerator.isInCheck(board, color)) {
                                 memcpy(&board, &boardCopy, 104);
                                 continue;
                             }
+                            memcpy(&board, &boardCopy, 104);
                         }
-                        memcpy(&board, &boardCopy, 104);
                         return false;
                     }
                 } else {
-                    board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
                     if (wasInCheck || isMoveBound) {
+                        board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
                         if (moveGenerator.isInCheck(board, color)) {
                             memcpy(&board, &boardCopy, 104);
                             continue;
                         }
+                        memcpy(&board, &boardCopy, 104);
                     }
-                    memcpy(&board, &boardCopy, 104);
                     return false;
                 }
             }

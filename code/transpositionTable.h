@@ -112,13 +112,11 @@ struct TranspositionTable {
         }
         ll index = (__uint128_t(key) * __uint128_t(tableSize)) >> 64;
         uint16_t key16 = key & b16;
-        if (table[index].flag.type() != NONE) {
-            if (table[index].key == key16) {
-                if (table[index].depth > depth)
-                    return;
-                if (table[index].depth == depth && table[index].flag.type() == EXACT)
-                    return;
-            }
+        if (table[index].key == key16 && table[index].flag.type() != NONE) {
+            if (table[index].depth > depth)
+                return;
+            if (table[index].depth == depth && table[index].flag.type() == EXACT)
+                return;
         }
         // TTmutex.lock();
         table[index] = {key16, score, eval, char(depth), char(type), bestMove.move, ttpv};
@@ -128,7 +126,7 @@ struct TranspositionTable {
     inline void writeStaticEval(ull key, int eval) {
         ll index = (__uint128_t(key) * __uint128_t(tableSize)) >> 64;
         uint16_t key16 = key & b16;
-        if (table[index].flag.type() != NONE && table[index].key == key16)
+        if (table[index].key == key16 && table[index].flag.type() != NONE)
             table[index].eval = eval;
     }
 
@@ -137,9 +135,7 @@ struct TranspositionTable {
         //     return TableEntry();
         ll index = (__uint128_t(key) * __uint128_t(tableSize)) >> 64;
         uint16_t key16 = key & b16;
-        if (table[index].flag.type() == NONE)
-            return TableEntry();
-        if (table[index].key != key16)
+        if (table[index].key != key16 || table[index].flag.type() == NONE)
             return TableEntry();
 
         auto entry = table[index];

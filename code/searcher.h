@@ -128,6 +128,20 @@ struct Worker {
             ttEntry.score = NO_EVAL;
     }
 
+    void PickMove(int curr, int ply) {
+        int n = moveListGenerator.moveListSize[ply];
+
+        int bst = curr;
+        for (int i = curr + 1; i < n; i++) {
+            if (moveListGenerator.moveList[ply][i] > moveListGenerator.moveList[ply][bst]) {
+                bst = i;
+            }
+        }
+
+        swap(moveListGenerator.moveList[ply][curr], moveListGenerator.moveList[ply][bst]);
+    }
+    
+
     template<NodeType nodePvType>
     int quiescentSearch(Board &board, int color, int alpha, int beta, int ply) {
 
@@ -228,6 +242,7 @@ struct Worker {
         bool searchedTTmove = false;
 
         for (int currentMove = 0; currentMove < moveListGenerator.moveListSize[ply]; currentMove++) {
+            // PickMove(currentMove, ply);
             Move move = moveListGenerator.moveList[ply][currentMove];
 
             if(ttMove != Move() && !searchedTTmove) {
