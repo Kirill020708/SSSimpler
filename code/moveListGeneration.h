@@ -218,22 +218,39 @@ struct MoveListGenerator {
 
     bool isStalled(Board &board, int color) {
         Board boardCopy = board;
-        Bitboard friendPieces;
+        Bitboard friendPieces, opponentPieces;
 
-        if (color == WHITE)
+        if (color == WHITE) {
             friendPieces = board.whitePieces;
-        else
+            opponentPieces = board.blackPieces;
+        } else {
             friendPieces = board.blackPieces;
+            opponentPieces = board.whitePieces;
+        }
 
         Bitboard pieces = friendPieces & board.pawns;
+
+        moveGenerator.computePinnedPiecesW(board);
+        moveGenerator.computePinnedPiecesB(board);
+
+        bool wasInCheck = moveGenerator.isInCheck(board, color);
 
         while (pieces > 0) {
             int startSquare = pieces.getFirstBitNumberAndExclude();
             Bitboard moves = moveGenerator.moves(board, startSquare);
             moves &= (~friendPieces);
+            
+            bool isPieceBound = (color == WHITE) ? (board.whitePinned.getBit(startSquare)) : (board.blackPinned.getBit(startSquare));
+            isPieceBound |= (board.kings & (1ull << startSquare)) != 0;
 
             while (moves > 0) {
                 int targetSquare = moves.getFirstBitNumberAndExclude();
+                bool isMoveBound = isPieceBound;
+
+                bool isCapt = opponentPieces.getBit(targetSquare);
+
+                if (!isCapt && boardHelper.columns[startSquare] != boardHelper.columns[targetSquare] && ((board.pawns & (1ull << startSquare)) != 0)) // En passant
+                    isMoveBound = 1;
 
                 if (((color == WHITE && targetSquare < 8) || (color == BLACK && targetSquare >= 56))) { // promotion
                     Move promotionMoves[4];
@@ -246,21 +263,25 @@ struct MoveListGenerator {
                     promotionMoves[3] =
                         Move(startSquare, targetSquare, QUEEN, pieceSquareTable.materialEval[QUEEN] << captureShift);
                     for (int i = 0; i < 4; i++) {
-                        board.makeMove(promotionMoves[i]);
-                        if (moveGenerator.isInCheck(board, color)) {
-                            board = boardCopy;
-                            continue;
+                        board.makeMoveLight(promotionMoves[i]);
+                        if (wasInCheck || isMoveBound) {
+                            if (moveGenerator.isInCheck(board, color)) {
+                                memcpy(&board, &boardCopy, 104);
+                                continue;
+                            }
                         }
-                        board = boardCopy;
+                        memcpy(&board, &boardCopy, 104);
                         return false;
                     }
                 } else {
-                    board.makeMove(Move(startSquare, targetSquare, NOPIECE));
-                    if (moveGenerator.isInCheck(board, color)) {
-                        board = boardCopy;
-                        continue;
+                    board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
+                    if (wasInCheck || isMoveBound) {
+                        if (moveGenerator.isInCheck(board, color)) {
+                            memcpy(&board, &boardCopy, 104);
+                            continue;
+                        }
                     }
-                    board = boardCopy;
+                    memcpy(&board, &boardCopy, 104);
                     return false;
                 }
             }
@@ -273,16 +294,27 @@ struct MoveListGenerator {
             int startSquare = pieces.getFirstBitNumberAndExclude();
             Bitboard moves = moveGenerator.moves(board, startSquare);
             moves &= (~friendPieces);
+            
+            bool isPieceBound = (color == WHITE) ? (board.whitePinned.getBit(startSquare)) : (board.blackPinned.getBit(startSquare));
+            isPieceBound |= (board.kings & (1ull << startSquare)) != 0;
 
             while (moves > 0) {
                 int targetSquare = moves.getFirstBitNumberAndExclude();
+                bool isMoveBound = isPieceBound;
 
-                board.makeMove(Move(startSquare, targetSquare, NOPIECE));
-                if (moveGenerator.isInCheck(board, color)) {
-                    board = boardCopy;
-                    continue;
+                bool isCapt = opponentPieces.getBit(targetSquare);
+
+                if (!isCapt && boardHelper.columns[startSquare] != boardHelper.columns[targetSquare] && ((board.pawns & (1ull << startSquare)) != 0)) // En passant
+                    isMoveBound = 1;
+
+                board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
+                if (wasInCheck || isMoveBound) {
+                    if (moveGenerator.isInCheck(board, color)) {
+                        memcpy(&board, &boardCopy, 104);
+                        continue;
+                    }
                 }
-                board = boardCopy;
+                memcpy(&board, &boardCopy, 104);
                 return false;
             }
         }

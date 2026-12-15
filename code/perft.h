@@ -58,10 +58,11 @@ struct Perftester {
                     promotionMoves[3] = Move(startSquare, targetSquare, QUEEN);
                     for (int i = 0; i < 4; i++) {
                         board.makeMoveLight(promotionMoves[i]);
-                        if (wasInCheck || isMoveBound)
-                        if (moveGenerator.isInCheck(board, color)) {
-                            memcpy(&board, &boardCopy, 104);
-                            continue;
+                        if (wasInCheck || isMoveBound) {
+                            if (moveGenerator.isInCheck(board, color)) {
+                                memcpy(&board, &boardCopy, 104);
+                                continue;
+                            }
                         }
                         if (depth == 1) {
                             sum++;
@@ -73,10 +74,11 @@ struct Perftester {
                     }
                 } else {
                     board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
-                    if (wasInCheck || isMoveBound)
-                    if (moveGenerator.isInCheck(board, color)) {
-                        memcpy(&board, &boardCopy, 104);
-                        continue;
+                    if (wasInCheck || isMoveBound) {
+                        if (moveGenerator.isInCheck(board, color)) {
+                            memcpy(&board, &boardCopy, 104);
+                            continue;
+                        }
                     }
                     if (depth == 1) {
                         sum++;
@@ -109,10 +111,11 @@ struct Perftester {
                     isMoveBound = 1;
 
                 board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
-                if (wasInCheck || isMoveBound)
-                if (moveGenerator.isInCheck(board, color)) {
-                    memcpy(&board, &boardCopy, 104);
-                    continue;
+                if (wasInCheck || isMoveBound) {
+                    if (moveGenerator.isInCheck(board, color)) {
+                        memcpy(&board, &boardCopy, 104);
+                        continue;
+                    }
                 }
                 if (depth == 1) {
                     sum++;

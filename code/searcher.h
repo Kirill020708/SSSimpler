@@ -206,8 +206,8 @@ struct Worker {
             return bestScore;
         }
 
-        moveGenerator.computePinnedPiecesW(board);
-        moveGenerator.computePinnedPiecesB(board);
+        // moveGenerator.computePinnedPiecesW(board);
+        // moveGenerator.computePinnedPiecesB(board);
 
         // moveListGenerator.killerMove=moveListGenerator.hashMove;
         Board boardCopy = board;
