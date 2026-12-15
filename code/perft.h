@@ -14,13 +14,114 @@ struct Perftester {
         if (depth == 0)
             return 1;
         Board boardCopy = board;
-        moveListGeneratorForPerft.generateMovesForPerft(board, color, depth);
+
+        Bitboard friendPieces, opponentPieces;
+
+        if (color == WHITE) {
+            friendPieces = board.whitePieces;
+            opponentPieces = board.blackPieces;
+        } else {
+            friendPieces = board.blackPieces;
+            opponentPieces = board.whitePieces;
+        }
+
+        moveGenerator.computePinnedPiecesW(board);
+        moveGenerator.computePinnedPiecesB(board);
+
         int sum = 0;
-        for (int currentMove = 0; currentMove < moveListGeneratorForPerft.moveListSize[depth]; currentMove++) {
-            Move move = moveListGeneratorForPerft.moveList[depth][currentMove];
-            board.makeMoveLight(move);
-            sum += perft(board, color == WHITE ? BLACK : WHITE, depth - 1);
-            board = boardCopy;
+
+        Bitboard pieces = friendPieces & board.pawns;
+        bool wasInCheck = moveGenerator.isInCheck(board, color);
+
+        while (pieces > 0) {
+            int startSquare = pieces.getFirstBitNumberAndExclude();
+            Bitboard moves = moveGenerator.moves(board, startSquare);
+            moves &= (~friendPieces);
+            
+            bool isPieceBound = (color == WHITE) ? (board.whitePinned.getBit(startSquare)) : (board.blackPinned.getBit(startSquare));
+            isPieceBound |= (board.kings & (1ull << startSquare)) != 0;
+
+            while (moves > 0) {
+                int targetSquare = moves.getFirstBitNumberAndExclude();
+                bool isMoveBound = isPieceBound;
+
+                bool isCapt = opponentPieces.getBit(targetSquare);
+
+                if (!isCapt && boardHelper.columns[startSquare] != boardHelper.columns[targetSquare] && ((board.pawns & (1ull << startSquare)) != 0)) // En passant
+                    isMoveBound = 1;
+
+                if (((color == WHITE && targetSquare < 8) || (color == BLACK && targetSquare >= 56))) { // promotion
+                    Move promotionMoves[4];
+                    promotionMoves[0] = Move(startSquare, targetSquare, KNIGHT);
+                    promotionMoves[1] = Move(startSquare, targetSquare, BISHOP);
+                    promotionMoves[2] = Move(startSquare, targetSquare, ROOK);
+                    promotionMoves[3] = Move(startSquare, targetSquare, QUEEN);
+                    for (int i = 0; i < 4; i++) {
+                        board.makeMoveLight(promotionMoves[i]);
+                        if (wasInCheck || isMoveBound)
+                        if (moveGenerator.isInCheck(board, color)) {
+                            memcpy(&board, &boardCopy, 104);
+                            continue;
+                        }
+                        if (depth == 1) {
+                            sum++;
+                            memcpy(&board, &boardCopy, 104);
+                            continue;
+                        }
+                        sum += perft(board, board.boardColor, depth - 1);
+                        memcpy(&board, &boardCopy, 104);
+                    }
+                } else {
+                    board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
+                    if (wasInCheck || isMoveBound)
+                    if (moveGenerator.isInCheck(board, color)) {
+                        memcpy(&board, &boardCopy, 104);
+                        continue;
+                    }
+                    if (depth == 1) {
+                        sum++;
+                        memcpy(&board, &boardCopy, 104);
+                        continue;
+                    }
+                    sum += perft(board, board.boardColor, depth - 1);
+                    memcpy(&board, &boardCopy, 104);
+                }
+            }
+        }
+
+        pieces = friendPieces & (~board.pawns);
+
+        while (pieces > 0) {
+            int startSquare = pieces.getFirstBitNumberAndExclude();
+            Bitboard moves = moveGenerator.moves(board, startSquare);
+            moves &= (~friendPieces);
+            
+            bool isPieceBound = (color == WHITE) ? (board.whitePinned.getBit(startSquare)) : (board.blackPinned.getBit(startSquare));
+            isPieceBound |= (board.kings & (1ull << startSquare)) != 0;
+
+            while (moves > 0) {
+                int targetSquare = moves.getFirstBitNumberAndExclude();
+                bool isMoveBound = isPieceBound;
+
+                bool isCapt = opponentPieces.getBit(targetSquare);
+
+                if (!isCapt && boardHelper.columns[startSquare] != boardHelper.columns[targetSquare] && ((board.pawns & (1ull << startSquare)) != 0)) // En passant
+                    isMoveBound = 1;
+
+                board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
+                if (wasInCheck || isMoveBound)
+                if (moveGenerator.isInCheck(board, color)) {
+                    memcpy(&board, &boardCopy, 104);
+                    continue;
+                }
+                if (depth == 1) {
+                    sum++;
+                    memcpy(&board, &boardCopy, 104);
+                    continue;
+                }
+                sum += perft(board, board.boardColor, depth - 1);
+                memcpy(&board, &boardCopy, 104);
+            }
         }
         return sum;
     }
