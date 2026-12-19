@@ -50,7 +50,7 @@ struct Magics {
     ull bishopsShifts[64] = {57, 59, 59, 59, 59, 59, 59, 57, 58, 59, 59, 59, 58, 59, 58, 59, 59, 59, 56, 56, 56, 56,
                              58, 59, 58, 58, 56, 53, 53, 56, 59, 59, 59, 59, 56, 53, 53, 56, 59, 59, 59, 59, 56, 56,
                              56, 56, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 57, 59, 58, 58, 59, 59, 58, 57};
-    Bitboard rookCaptures[64][(1ull << 14)], bishopCaptures[64][(1ull << 14)];
+    Bitboard rookCaptures[64][(1ull << 14)], bishopCaptures[64][(1ull << 11)];
 
     void initRook(ll f) {
         unordered_map<ull, ll> mp;
