@@ -33,7 +33,7 @@ struct Bitboard {
         if (!bitboard)
             return -1;
         int b = __builtin_ctzll(bitboard);
-        bitboard ^= (1ull << b);
+        bitboard &= bitboard - 1;
         return b;
     }
 

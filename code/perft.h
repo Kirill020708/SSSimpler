@@ -35,11 +35,20 @@ struct Perftester {
 
         while (pieces > 0) {
             int startSquare = pieces.getFirstBitNumberAndExclude();
-            Bitboard moves = moveGenerator.moves(board, startSquare);
+            Bitboard moves = moveGenerator.pawnMoves(board, startSquare);
             moves &= (~friendPieces);
             
             bool isPieceBound = (color == WHITE) ? (boardCopy.whitePinned.getBit(startSquare)) : (boardCopy.blackPinned.getBit(startSquare));
             isPieceBound |= (board.kings & (1ull << startSquare)) != 0;
+
+            if(depth == 1 && !isPieceBound && !wasInCheck)
+                if (!(((color == WHITE && startSquare < 16) || (color == BLACK && startSquare >= 48)))) {
+                    auto mv=moves&(~opponentPieces);
+                    if(!(mv&((1ull<<(startSquare-7))|(1ull<<(startSquare-9))|(1ull<<(startSquare+7))|(1ull<<(startSquare+9))))){
+                        sum += __builtin_popcountll(moves);
+                        continue;
+                    }
+                }
 
             while (moves > 0) {
                 int targetSquare = moves.getFirstBitNumberAndExclude();
@@ -106,11 +115,16 @@ struct Perftester {
 
         while (pieces > 0) {
             int startSquare = pieces.getFirstBitNumberAndExclude();
-            Bitboard moves = moveGenerator.moves(board, startSquare);
+            Bitboard moves = moveGenerator.nonPawnMoves(board, startSquare);
             moves &= (~friendPieces);
             
             bool isPieceBound = (color == WHITE) ? (boardCopy.whitePinned.getBit(startSquare)) : (boardCopy.blackPinned.getBit(startSquare));
             isPieceBound |= (board.kings & (1ull << startSquare)) != 0;
+            
+            if(depth==1 && !isPieceBound && !wasInCheck){
+                sum += __builtin_popcountll(moves);
+                continue;
+            }
 
             while (moves > 0) {
                 int targetSquare = moves.getFirstBitNumberAndExclude();

@@ -248,7 +248,7 @@ struct MoveListGenerator {
 
         while (pieces > 0) {
             int startSquare = pieces.getFirstBitNumberAndExclude();
-            Bitboard moves = moveGenerator.moves(board, startSquare);
+            Bitboard moves = moveGenerator.pawnMoves(board, startSquare);
             moves &= (~friendPieces);
             
             bool isPieceBound = (color == WHITE) ? (board.whitePinned.getBit(startSquare)) : (board.blackPinned.getBit(startSquare));
@@ -303,7 +303,7 @@ struct MoveListGenerator {
 
         while (pieces > 0) {
             int startSquare = pieces.getFirstBitNumberAndExclude();
-            Bitboard moves = moveGenerator.moves(board, startSquare);
+            Bitboard moves = moveGenerator.nonPawnMoves(board, startSquare);
             moves &= (~friendPieces);
             
             bool isPieceBound = (color == WHITE) ? (board.whitePinned.getBit(startSquare)) : (board.blackPinned.getBit(startSquare));

@@ -69,6 +69,10 @@ struct MoveGeneration {
     }
 
     inline Bitboard bishopMoves(Board &board, int square) {
+        #if defined(__BMI2__)
+        return magic.bishopCapturesp[square][_pext_u64(ull(board.whitePieces | board.blackPieces), magic.bishopAttackPruned[square])];
+        #endif
+
         ull key = (((magic.bishopAttackPruned[square] & ull(board.whitePieces | board.blackPieces)) *
                     magic.bishopsMagics[square]) >>
                    magic.bishopsShifts[square]);
@@ -76,6 +80,10 @@ struct MoveGeneration {
     }
 
     inline Bitboard rookMoves(Board &board, int square) {
+        #if defined(__BMI2__)
+        return magic.rookCapturesp[square][_pext_u64(ull(board.whitePieces | board.blackPieces), magic.rookAttackPruned[square])];
+        #endif
+
         ull key = (((magic.rookAttackPruned[square] & ull(board.whitePieces | board.blackPieces)) *
                     magic.rooksMagics[square]) >>
                    magic.rooksShifts[square]);
@@ -155,6 +163,20 @@ struct MoveGeneration {
     inline Bitboard moves(Board &board, int square) {
         if (board.pawns.getBit(square))
             return pawnMoves(board, square);
+        if (board.knights.getBit(square))
+            return knightMoves(board, square);
+        if (board.bishops.getBit(square))
+            return bishopMoves(board, square);
+        if (board.rooks.getBit(square))
+            return rookMoves(board, square);
+        if (board.queens.getBit(square))
+            return queenMoves(board, square);
+        if (board.kings.getBit(square))
+            return kingMoves(board, square);
+        return 0;
+    }
+    
+    inline Bitboard nonPawnMoves(Board &board, int square) {
         if (board.knights.getBit(square))
             return knightMoves(board, square);
         if (board.bishops.getBit(square))
