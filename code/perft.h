@@ -19,19 +19,54 @@ struct Perftester {
         if (color == WHITE) {
             friendPieces = board.whitePieces;
             opponentPieces = board.blackPieces;
+            moveGenerator.computePinnedPiecesW(board);
         } else {
             friendPieces = board.blackPieces;
             opponentPieces = board.whitePieces;
+            moveGenerator.computePinnedPiecesB(board);
         }
 
-        moveGenerator.computePinnedPiecesW(board);
-        moveGenerator.computePinnedPiecesB(board);
+        
+        bool wasInCheck = moveGenerator.isInCheck(board, color);
+
         Board boardCopy = board;
+        Bitboard pieces = friendPieces & board.pawns;
+        Bitboard allPieces = board.whitePieces | board.blackPieces;;
 
         int sum = 0;
 
-        Bitboard pieces = friendPieces & board.pawns;
-        bool wasInCheck = moveGenerator.isInCheck(board, color);
+        constexpr ull br = (ull(0xff) << 8);
+        constexpr ull wr = (ull(0xff) << 48);
+
+        if (depth == 1 &&
+            (((color == WHITE) ? (boardCopy.whitePinned) : (boardCopy.blackPinned)) & pieces) == 0 &&
+            !wasInCheck && board.enPassantColumn == NO_EN_PASSANT &&
+            (pieces & ((color == WHITE) ? br : wr)) == 0) {
+                
+            if (color == WHITE) {
+                Bitboard pawnsAttack =
+                (((pieces & (~boardHelper.getColumn(7))) >> 7) | ((pieces & (~boardHelper.getColumn(0))) >> 9)) &
+                opponentPieces;
+
+                sum += __builtin_popcountll(
+                    ((pieces >> 8) & (~(allPieces))) |
+                    (((pieces & wr) >> 16) & (~(allPieces | (allPieces >> 8))))
+                );
+                sum += __builtin_popcountll(((pieces & (~boardHelper.getColumn(7))) >> 7) & opponentPieces);
+                sum += __builtin_popcountll(((pieces & (~boardHelper.getColumn(0))) >> 9) & opponentPieces);
+            } else {
+                Bitboard pawnsAttack =
+                (((pieces & (~boardHelper.getColumn(0))) << 7) | ((pieces & (~boardHelper.getColumn(7))) << 9)) &
+                opponentPieces;
+
+                sum += __builtin_popcountll(
+                    ((pieces << 8) & (~(allPieces))) |
+                    (((pieces & br) << 16) & (~(allPieces | (allPieces << 8))))
+                );
+                sum += __builtin_popcountll(((pieces & (~boardHelper.getColumn(0))) << 7) & opponentPieces);
+                sum += __builtin_popcountll(((pieces & (~boardHelper.getColumn(7))) << 9) & opponentPieces);
+            }
+        } else {
 
         while (pieces > 0) {
             int startSquare = pieces.getFirstBitNumberAndExclude();
@@ -87,14 +122,12 @@ struct Perftester {
                     }
                 } else {
                     if (depth == 1) {
-                        if (wasInCheck || isMoveBound) {
-                            board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
-                            if (moveGenerator.isInCheck(board, color)) {
-                                memcpy(&board, &boardCopy, 104);
-                                continue;
-                            }
+                        board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
+                        if (moveGenerator.isInCheck(board, color)) {
                             memcpy(&board, &boardCopy, 104);
+                            continue;
                         }
+                        memcpy(&board, &boardCopy, 104);
                         sum++;
                         continue;
                     }
@@ -110,6 +143,7 @@ struct Perftester {
                 }
             }
         }
+    }
 
         pieces = friendPieces & (~board.pawns);
 
@@ -131,14 +165,12 @@ struct Perftester {
                 bool isMoveBound = isPieceBound;
 
                 if (depth == 1) {
-                    if (wasInCheck || isMoveBound) {
-                        board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
-                        if (moveGenerator.isInCheck(board, color)) {
-                            memcpy(&board, &boardCopy, 104);
-                            continue;
-                        }
+                    board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));
+                    if (moveGenerator.isInCheck(board, color)) {
                         memcpy(&board, &boardCopy, 104);
+                        continue;
                     }
+                    memcpy(&board, &boardCopy, 104);
                     sum++;
                     continue;
                 }
