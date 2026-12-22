@@ -26,6 +26,10 @@ struct alignas(64) Board {
     char boardColor;
 
     char enPassantColumn;
+
+    bool isInCheck;
+    bool isInCheckTrusted = 0;
+
     bool flippedW = true;
     bool flippedB = true;
 
@@ -173,10 +177,8 @@ struct alignas(64) Board {
 
     inline void putPieceLight(int square, int color, int pieceType) {
 
-        if (color == WHITE)
-            whitePieces |= (1ull << square);
-        if (color == BLACK)
-            blackPieces |= (1ull << square);
+        Bitboard* colorBits = &whitePieces;
+        colorBits[color] |= 1ull << square;
 
         Bitboard* base = &pawns;
         base[pieceType - 1] |= 1ull << square;
@@ -186,10 +188,8 @@ struct alignas(64) Board {
     template <int PieceType>
     inline void putPieceLight(int square, int color) {
 
-        if (color == WHITE)
-            whitePieces |= (1ull << square);
-        if (color == BLACK)
-            blackPieces |= (1ull << square);
+        Bitboard* colorBits = &whitePieces;
+        colorBits[color] |= 1ull << square;
 
         if constexpr  (PieceType == PAWN)   pawns   |= 1ull << square;
     else if constexpr (PieceType == KNIGHT) knights |= 1ull << square;
@@ -218,6 +218,8 @@ struct alignas(64) Board {
     }
 
     inline void makeMoveLight(Move move) {
+
+        isInCheckTrusted = 0;
 
         boardColor = (boardColor == WHITE) ? BLACK : WHITE;
         int startSquare = move.getStartSquare();
@@ -266,6 +268,13 @@ struct alignas(64) Board {
         } else {
             movePieceLight(startSquare, targetSquare);
         }
+    }
+
+    inline void makeMoveLightPerft(Move move) {
+
+        int startSquare = move.getStartSquare();
+        int targetSquare = move.getTargetSquare();
+        makeMoveLight(move);
         if (startSquare == 56 || targetSquare == 56)
             castlingWhiteQueensideBroke = 1;
         if (startSquare == 63 || targetSquare == 63)
@@ -494,6 +503,8 @@ struct alignas(64) Board {
     }
 
     inline void makeMove(Move move) {
+        isInCheckTrusted = 0;
+
         if ((whitePieces | blackPieces).getBit(move.getTargetSquare()) ||
             pawns.getBit(move.getStartSquare())) { // check if move is irreversible
             lastIrreversibleMoveAge = age;
@@ -599,6 +610,8 @@ struct alignas(64) Board {
     }
 
     inline void makeMove(Move move, NNUEevaluator &nnueEvaluator) {
+        isInCheckTrusted = 0;
+
         if ((whitePieces | blackPieces).getBit(move.getTargetSquare()) ||
             pawns.getBit(move.getStartSquare())) { // check if move is irreversible
             lastIrreversibleMoveAge = age;
@@ -766,6 +779,7 @@ struct alignas(64) Board {
     }
 
     void initFromFEN(string fen) {
+        isInCheckTrusted = 0;
         age = 0;
         vector<string> tokens = splitStr(fen, " ");
         string position = tokens[0], currentColor = tokens[1], castlingAvailability = tokens[2],

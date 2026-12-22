@@ -23,4 +23,6 @@ else
 endif
 all:
 	clang++ code/main.cpp -o $(EXE) -O3 -std=c++2a $(MARCH_FLAG) -pthread -flto -fno-exceptions -fno-rtti -DNDEBUG -ffast-math -funroll-loops $(NUMA_FLAGS)
+perf:
+	clang++ code/main.cpp -o $(EXE) -O3 -std=c++2a $(MARCH_FLAG) -pthread -flto -fno-exceptions -fno-rtti -DNDEBUG -ffast-math -funroll-loops -g -fno-omit-frame-pointer $(NUMA_FLAGS)
 

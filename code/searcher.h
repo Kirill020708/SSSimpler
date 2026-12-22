@@ -181,15 +181,6 @@ struct Worker {
 
         Move ttMove = ttEntry.move;
 
-        bool isMovingSideInCheck = moveGenerator.isInCheck(board, color);
-
-        if (!moveGenerator.isMoveLegal(board, ttMove) || 
-            (board.isQuietMove(ttMove) && !isMovingSideInCheck))
-            
-            ttMove = Move();
-
-        moveListGenerator.hashMove = ttMove;
-
         int rawStaticEval, staticEval;
         if (moveListGenerator.isStalled(board, color) || evaluator.insufficientMaterialDraw(board))
             return evaluator.evaluateStalledPosition(board, color, ply);
@@ -202,6 +193,15 @@ struct Worker {
             }
             staticEval = rawStaticEval + corrhistHelper.getScore(color, board);
         }
+
+        bool isMovingSideInCheck = board.isInCheck;
+
+        if (!moveGenerator.isMoveLegal(board, ttMove) || 
+            (board.isQuietMove(ttMove) && !isMovingSideInCheck))
+            
+            ttMove = Move();
+
+        moveListGenerator.hashMove = ttMove;
 
         ttEntry = prEntry;
         correctTTscore(ttEntry, staticEval, staticEval);
@@ -1055,6 +1055,10 @@ struct Worker {
 
             if (bestMove == Move()) {
                 auto ttEntry = transpositionTable.get(board, board.getZobristKey(), 0);
+                
+                moveGenerator.computePinnedPiecesW(board);
+                moveGenerator.computePinnedPiecesB(board);
+
                 if (ttEntry.move != Move() && moveGenerator.isMoveLegal(board, ttEntry.move))
                     bestMove = ttEntry.move;
                 else {

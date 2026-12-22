@@ -298,24 +298,24 @@ struct FinnyTable {
             (board.queens ^ newBoard.queens) |
             (board.kings ^ newBoard.kings);
 
-        while (changedPieces > 0) {
-            int square = changedPieces.getFirstBitNumberAndExclude();
+        Bitboard changedBoard = changedPieces & (board.whitePieces | board.blackPieces);
 
-            if ((board.whitePieces | board.blackPieces).getBit(square)) {
+        while (changedBoard > 0) {
+            int square = changedBoard.getFirstBitNumberAndExclude();
 
-                int piece = board.occupancyPiece(square);
-                int pieceColor = board.occupancy(square);
-                if (pieceColor != EMPTY)
-                    Sub(newBoard.getNNUEidx(color, square, piece, pieceColor), buckets);
-            }
+            int piece = board.occupancyPiece(square);
+            int pieceColor = board.occupancy(square);
+            Sub(newBoard.getNNUEidx(color, square, piece, pieceColor), buckets);
+        }
 
-            if ((newBoard.whitePieces | newBoard.blackPieces).getBit(square)) {
+        Bitboard changedNewBoard = changedPieces & (newBoard.whitePieces | newBoard.blackPieces);
 
-                int piece = newBoard.occupancyPiece(square);
-                int pieceColor = newBoard.occupancy(square);
-                if (pieceColor != EMPTY)
-                    Add(newBoard.getNNUEidx(color, square, piece, pieceColor), buckets);
-            }
+        while (changedNewBoard > 0) {
+            int square = changedNewBoard.getFirstBitNumberAndExclude();
+
+            int piece = newBoard.occupancyPiece(square);
+            int pieceColor = newBoard.occupancy(square);
+            Add(newBoard.getNNUEidx(color, square, piece, pieceColor), buckets);
         }
 
         board = newBoard;

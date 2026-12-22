@@ -106,9 +106,12 @@ struct MoveGeneration {
     }
 
     inline bool isInCheck(Board &board, int color) {
+        if (board.isInCheckTrusted)
+            return board.isInCheck;
+        board.isInCheckTrusted = 1;
         if (color == WHITE)
-            return isWhiteInCheck(board);
-        return isBlackInCheck(board);
+            return board.isInCheck = isWhiteInCheck(board);
+        return board.isInCheck = isBlackInCheck(board);
     }
 
     inline bool canWhiteCastleQueenside(Board &board) {
@@ -391,12 +394,12 @@ struct MoveGeneration {
                 pieceValue = pieceMaterial[QUEEN];
 
             if (score < 0) {
-                board = boardCopy;
+                memcpy(&board, &boardCopy, BOARD_COPY_SIZE);
                 return !(captureNumber & 1);
             }
 
             if (score - pieceValue >= 0) {
-                board = boardCopy;
+                memcpy(&board, &boardCopy, BOARD_COPY_SIZE);
                 return (captureNumber & 1);
             }
 
@@ -408,7 +411,7 @@ struct MoveGeneration {
             color = (color == WHITE) ? BLACK : WHITE;
         }
 
-        memcpy(&board, &boardCopy, 104);
+        memcpy(&board, &boardCopy, BOARD_COPY_SIZE);
         return !(captureNumber & 1);
     }
 
@@ -423,12 +426,10 @@ struct MoveGeneration {
         if (!moves(board, startSquare).getBit(targetSquare))
             return false;
         Board boardCopy = board;
-        board.makeMove(move);
-        if (isInCheck(board, boardCopy.boardColor)) {
-            board = boardCopy;
+        boardCopy.makeMoveLight(move);
+        if (isInCheck(boardCopy, board.boardColor))
             return false;
-        }
-        board = boardCopy;
+        
         return true;
     }
 

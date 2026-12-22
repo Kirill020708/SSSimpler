@@ -76,6 +76,8 @@ const int NONE_SCORE = 32767 - 300; // score which never occures
 const int MATE_SCORE = 32767, DRAW_SCORE = 0;
 const int MATE_SCORE_MAX_PLY = MATE_SCORE - 257;
 
+#define BOARD_COPY_SIZE 106
+
 #define memoryUsageMB 64
 
 int lmrLogTable[257][257];

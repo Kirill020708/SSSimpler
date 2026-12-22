@@ -6,7 +6,7 @@
 
 struct ZobristKeys {
     ull pieceKeys[64][16];
-    ull colorKey;
+    static constexpr ull colorKey = 16045821200461482281ull;
     ull canCastle[16]; // wh-lf,wh-rt,bl-lf,bl-rt
     ull enPassant[16];
 
@@ -16,7 +16,7 @@ struct ZobristKeys {
                 for (ll k = 0; k < 7; k++) {
                     pieceKeys[i][(j << 3) + k] = rng();
                 }
-        colorKey = rng();
+        rng();
         for (ll i = 0; i < 16; i++)
             canCastle[i] = rng();
         for (ll i = 0; i < 16; i++)
