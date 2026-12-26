@@ -203,6 +203,7 @@ struct UCIcommunicationHepler {
             int depth = 256;
             ull nodes = 1e18;
             ull nodesh = 1e18;
+            int perft = -1;
             for (int i = 1; i < tokens.size(); i++) {
                 if (tokens[i] == "wtime")
                     wtime = stoll(tokens[i + 1]);
@@ -219,12 +220,21 @@ struct UCIcommunicationHepler {
                 if (tokens[i] == "depth")
                     depth = stoll(tokens[i + 1]);
 
+                if (tokens[i] == "perft")
+                    perft = stoll(tokens[i + 1]);
+
                 if (tokens[i] == "nodes")
                     nodes = stoll(tokens[i + 1]);
 
                 if (tokens[i] == "nodesh")
                     nodesh = stoll(tokens[i + 1]);
             }
+
+            if (perft != -1) {
+                perftester.perfTest(perft);
+                return;
+            }
+
             int timeToThink = 1e9;
             int basetime = 0;
             bool timeBound = 0;

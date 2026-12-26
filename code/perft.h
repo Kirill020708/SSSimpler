@@ -188,26 +188,25 @@ struct Perftester {
         return sum;
     }
 
-    void perfTest(int maxDepth) {
+    void perfTest(int depth) {
         Board boardCopy = mainBoard;
-        for (int depth = 1; depth <= maxDepth; depth++) {
-            std::chrono::steady_clock::time_point timeBegin = std::chrono::steady_clock::now();
-            int color = mainBoard.boardColor;
-            moveListGeneratorForPerft.generateMovesForPerft(mainBoard, color, depth);
-            ll nodes = 0;
-            for (int currentMove = 0; currentMove < moveListGeneratorForPerft.moveListSize[depth]; currentMove++) {
-                Move move = moveListGeneratorForPerft.moveList[depth][currentMove];
-                mainBoard.makeMoveLightPerft(move);
-                int nmb = perft(mainBoard, color == WHITE ? BLACK : WHITE, depth - 1);
-                cout << move.convertToUCI() << ' ' << nmb << '\n';
-                mainBoard = boardCopy;
-                nodes += nmb;
-            }
-            std::chrono::steady_clock::time_point timeEnd = std::chrono::steady_clock::now();
-            ll time = std::chrono::duration_cast<std::chrono::microseconds>(timeEnd - timeBegin).count();
-            cout << "depth " << depth << " nodes " << nodes << " nodes/sec " << nodes * (1000000) / time << " time "
-                 << ld(time) / 1e6 << "s\n\n";
+
+        std::chrono::steady_clock::time_point timeBegin = std::chrono::steady_clock::now();
+        int color = mainBoard.boardColor;
+        moveListGeneratorForPerft.generateMovesForPerft(mainBoard, color, depth);
+        ll nodes = 0;
+        for (int currentMove = 0; currentMove < moveListGeneratorForPerft.moveListSize[depth]; currentMove++) {
+            Move move = moveListGeneratorForPerft.moveList[depth][currentMove];
+            mainBoard.makeMoveLightPerft(move);
+            int nmb = perft(mainBoard, color == WHITE ? BLACK : WHITE, depth - 1);
+            cout << move.convertToUCI() << ' ' << nmb << '\n';
+            mainBoard = boardCopy;
+            nodes += nmb;
         }
+        std::chrono::steady_clock::time_point timeEnd = std::chrono::steady_clock::now();
+        ll time = std::chrono::duration_cast<std::chrono::microseconds>(timeEnd - timeBegin).count();
+        cout << "depth " << depth << " nodes " << nodes << " nodes/sec " << nodes * (1000000) / time << " time "
+                << ld(time) / 1e6 << "s\n\n";
     }
 };
 
