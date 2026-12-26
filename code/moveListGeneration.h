@@ -192,6 +192,7 @@ struct MoveListGenerator {
                             continue;
                         }
                         moveList[depth][moveListSize[depth]++] = promotionMoves[i];
+                        memcpy(&board, &boardCopy, BOARD_COPY_SIZE);
                     }
                 } else {
                     board.makeMoveLight(Move(startSquare, targetSquare, NOPIECE));

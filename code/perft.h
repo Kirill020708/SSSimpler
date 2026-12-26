@@ -182,7 +182,7 @@ struct Perftester {
         return sum;
     }
 
-    void perfTest(int depth) {
+    void perfTest(int depth, bool stats) {
         Board boardCopy = mainBoard;
 
         std::chrono::steady_clock::time_point timeBegin = std::chrono::steady_clock::now();
@@ -199,7 +199,10 @@ struct Perftester {
         }
         std::chrono::steady_clock::time_point timeEnd = std::chrono::steady_clock::now();
         ll time = std::chrono::duration_cast<std::chrono::microseconds>(timeEnd - timeBegin).count();
-        cout << "depth " << depth << " nodes " << nodes << " nodes/sec " << nodes * (1000000) / time << " time "
+        if (!stats)
+            cout << "Nodes searched:  " << nodes << endl;
+        else
+            cout << "depth " << depth << " nodes " << nodes << " nodes/sec " << nodes * (1000000) / time << " time "
                 << ld(time) / 1e6 << "s\n\n";
     }
 };

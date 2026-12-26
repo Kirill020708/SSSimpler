@@ -228,7 +228,6 @@ struct alignas(64) Board {
 
         enPassantColumn = NO_EN_PASSANT;
         if (pawns & (1ull << startSquare)) {
-            int movingPiece = PAWN;
             if (((targetSquare - startSquare) & 1) && occupancy(targetSquare) == EMPTY) { // enPassant capture
                 if (color == WHITE)
                     clearPositionLight<PAWN>(targetSquare + 8);

@@ -231,7 +231,7 @@ struct UCIcommunicationHepler {
             }
 
             if (perft != -1) {
-                perftester.perfTest(perft);
+                perftester.perfTest(perft, 0);
                 return;
             }
 
@@ -278,7 +278,7 @@ struct UCIcommunicationHepler {
             searchListenerCondVar.notify_one();
         }
         if (mainCommand == "perft") {
-            perftester.perfTest(stoll(tokens[1]));
+            perftester.perfTest(stoll(tokens[1]), 1);
         }
         if (mainCommand == "stop") {
             stopSearch();
