@@ -11,6 +11,9 @@ string squareToString(int square) {
 }
 
 int main(int argc, char *argv[]) {
+    #if not defined(__AVX2__)
+    ajsdljkdasj
+    #endif
     initLmrTable();
     numa::init();
     // texelTuner.checkData();
