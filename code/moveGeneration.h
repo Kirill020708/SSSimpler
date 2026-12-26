@@ -114,6 +114,12 @@ struct MoveGeneration {
         return board.isInCheck = isBlackInCheck(board);
     }
 
+    inline bool isInCheckForced(Board &board, int color) {
+        if (color == WHITE)
+            return board.isInCheck = isWhiteInCheck(board);
+        return board.isInCheck = isBlackInCheck(board);
+    }
+
     inline bool canWhiteCastleQueenside(Board &board) {
         return (!board.castlingWhiteQueensideBroke) &&
                ((boardHelper.generateMask(57, 59) & (board.whitePieces | board.blackPieces)) == 0) &&

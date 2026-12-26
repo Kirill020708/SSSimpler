@@ -27,7 +27,7 @@ struct Perftester {
         }
 
         
-        bool wasInCheck = moveGenerator.isInCheck(board, color);
+        bool wasInCheck = moveGenerator.isInCheckForced(board, color);
 
         Board boardCopy = board;
         Bitboard pieces = friendPieces & board.pawns;
@@ -44,9 +44,6 @@ struct Perftester {
             (pieces & ((color == WHITE) ? br : wr)) == 0) {
                 
             if (color == WHITE) {
-                Bitboard pawnsAttack =
-                (((pieces & (~boardHelper.getColumn(7))) >> 7) | ((pieces & (~boardHelper.getColumn(0))) >> 9)) &
-                opponentPieces;
 
                 sum += __builtin_popcountll(
                     ((pieces >> 8) & (~(allPieces))) |
@@ -55,9 +52,6 @@ struct Perftester {
                 sum += __builtin_popcountll(((pieces & (~boardHelper.getColumn(7))) >> 7) & opponentPieces);
                 sum += __builtin_popcountll(((pieces & (~boardHelper.getColumn(0))) >> 9) & opponentPieces);
             } else {
-                Bitboard pawnsAttack =
-                (((pieces & (~boardHelper.getColumn(0))) << 7) | ((pieces & (~boardHelper.getColumn(7))) << 9)) &
-                opponentPieces;
 
                 sum += __builtin_popcountll(
                     ((pieces << 8) & (~(allPieces))) |
@@ -107,7 +101,7 @@ struct Perftester {
                     for (int i = 0; i < 4; i++) {
                         board.makeMoveLightPerft(promotionMoves[i]);
                         if (wasInCheck || isMoveBound) {
-                            if (moveGenerator.isInCheck(board, color)) {
+                            if (moveGenerator.isInCheckForced(board, color)) {
                                 memcpy(&board, &boardCopy, 104);
                                 continue;
                             }
@@ -123,7 +117,7 @@ struct Perftester {
                 } else {
                     if (depth == 1) {
                         board.makeMoveLightPerft(Move(startSquare, targetSquare, NOPIECE));
-                        if (moveGenerator.isInCheck(board, color)) {
+                        if (moveGenerator.isInCheckForced(board, color)) {
                             memcpy(&board, &boardCopy, 104);
                             continue;
                         }
@@ -133,7 +127,7 @@ struct Perftester {
                     }
                     board.makeMoveLightPerft(Move(startSquare, targetSquare, NOPIECE));
                     if (wasInCheck || isMoveBound) {
-                        if (moveGenerator.isInCheck(board, color)) {
+                        if (moveGenerator.isInCheckForced(board, color)) {
                             memcpy(&board, &boardCopy, 104);
                             continue;
                         }
@@ -166,7 +160,7 @@ struct Perftester {
 
                 if (depth == 1) {
                     board.makeMoveLightPerft(Move(startSquare, targetSquare, NOPIECE));
-                    if (moveGenerator.isInCheck(board, color)) {
+                    if (moveGenerator.isInCheckForced(board, color)) {
                         memcpy(&board, &boardCopy, 104);
                         continue;
                     }
@@ -176,7 +170,7 @@ struct Perftester {
                 }
                 board.makeMoveLightPerft(Move(startSquare, targetSquare, NOPIECE));
                 if (wasInCheck || isMoveBound) {
-                    if (moveGenerator.isInCheck(board, color)) {
+                    if (moveGenerator.isInCheckForced(board, color)) {
                         memcpy(&board, &boardCopy, 104);
                         continue;
                     }
