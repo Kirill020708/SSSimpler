@@ -70,7 +70,8 @@ struct Benchmark {
             // cout<<benchmarkfens[i]<<endl;
             mainOccuredPositionsHelper.occuredPositions[mainBoard.age] = mainBoard.getZobristKey();
             searcher.iterativeDeepeningSearch(depth, inf, benchTime, nodesLim, inf);
-            nodes += searcher.workers[0]->nodes;
+            for (int w = 0; w < searcher.workers.size(); w++)
+                nodes += searcher.workers[w]->nodes;
             // uciHelper.clearHash();
         }
         searcher.doInfoOutput = true;
