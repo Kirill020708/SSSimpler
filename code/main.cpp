@@ -1,4 +1,3 @@
-#include "bench.h"
 #include "datagen.h"
 #include "nnue.h"
 #include "perft.h"
@@ -42,7 +41,8 @@ int main(int argc, char *argv[]) {
         string args = string(argv[1]);
 
         if (args == "bench") {
-            benchmarker.benchmark(12, 10000);
+            uciHelper.reallocateHashMemory(8);
+            benchmarker.benchmark(12, inf, inf);
             exit(0);
         }
 

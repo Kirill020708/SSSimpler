@@ -25,7 +25,7 @@ struct Worker {
     bool doneSearch;
     ull nodesLim = 1e18;
 
-    int hardTimeBound;
+    ull hardTimeBound;
 
     int boardCurrentAge;
 

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "searcher.h"
+#include "bench.h"
 #include "board.h"
 #include "evaluation.h"
 #include "perft.h"
@@ -264,6 +265,7 @@ struct UCIcommunicationHepler {
             }
             if (movetime != -1) {
                 softBound = hardBound = timeToThink = movetime;
+                softBound=inf;
             }
             searcher.maxDepth = depth;
             searcher.softBound = softBound;
@@ -276,6 +278,25 @@ struct UCIcommunicationHepler {
             lock_guard<std::mutex> lock(searchListenerMutex);
             needsSearch = true;
             searchListenerCondVar.notify_one();
+        }
+        if (mainCommand == "bench") {
+            ull movetime = 1e18;
+            int depth = 256;
+            ull nodes = 1e18;
+            for (int i = 1; i < tokens.size(); i++) {
+                if (tokens[i] == "movetime")
+                    movetime = stoll(tokens[i + 1]);
+
+                if (tokens[i] == "depth")
+                    depth = stoll(tokens[i + 1]);
+
+                if (tokens[i] == "nodes")
+                    nodes = stoll(tokens[i + 1]);
+            }
+            if (tokens.size() == 1)
+                depth = 12;
+            benchmarker.benchmark(depth, movetime, nodes);
+            return;
         }
         if (mainCommand == "perft") {
             perftester.perfTest(stoll(tokens[1]), 1);

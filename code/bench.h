@@ -59,18 +59,17 @@ struct Benchmark {
                                 "8/P6p/2K1q1pk/2Q5/4p3/8/7P/8 w - - 4 44",
                                 "7k/8/7P/5B2/5K2/8/8/8 b - - 0 175"};
 
-    void benchmark(int depth, int benchTime) {
+    void benchmark(int depth, ull benchTime, ull nodesLim) {
         long long nodes = 0;
         searcher.doInfoOutput = false;
 
         std::chrono::steady_clock::time_point timeStart = std::chrono::steady_clock::now();
-        uciHelper.reallocateHashMemory(8);
 
         for (int i = 0; i < benchNumber; i++) {
             mainBoard.initFromFEN(benchmarkfens[i]);
             // cout<<benchmarkfens[i]<<endl;
             mainOccuredPositionsHelper.occuredPositions[mainBoard.age] = mainBoard.getZobristKey();
-            searcher.iterativeDeepeningSearch(depth, benchTime, benchTime, inf, inf);
+            searcher.iterativeDeepeningSearch(depth, inf, benchTime, nodesLim, inf);
             nodes += searcher.workers[0]->nodes;
             // uciHelper.clearHash();
         }
